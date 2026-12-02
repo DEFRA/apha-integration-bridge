@@ -1,8 +1,9 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 --  024_add_customer_cph_association_scenarios.sql
 --  DSFAAP-3187: CPH associations on POST /customers/find.
---  C3187001 is a holder, land owner and keeper; each of its other
---  involvements is excluded by one rule (see the comments below).
+--  C3187001 is a holder, land owner and keeper, including at places with no
+--  active holder; each of its other involvements is excluded by one rule
+--  (see the comments below).
 --  C3187002 holds the CPH C3187001 keeps at, C3187004 has no associations.
 --  Rows are keyed 3187xx and deleted first, so the script can be rerun.
 --  Runs after 015, which adds the LANDOWNER role.
@@ -171,8 +172,9 @@ INSERT INTO feature_involvement (feature_involvement_pk, feature_pk, cph, featur
                                  party_role_pk, vetnet_core_id, feature_involv_from_date)
 VALUES (318739, 318716, '31/870/0008', 'CPHHOLDERSHIP', NULL, 31870301, 1, DATE '2016-01-01');
 
--- 8) Owner of place: returned at L3187010; excluded at L3187014, which has
---    no holdership, and at L3187011, where the involvement ended
+-- 8) Owner of place: returned at L3187010, and with no CPH at L3187014, which
+--    has no holdership; excluded at L3187011, where the involvement ended,
+--    and at L3187013, an inactive place
 INSERT INTO feature_involvement (feature_involvement_pk, feature_pk, cph, feature_involvement_type, feature_involv_to_date,
                                  party_role_pk, feature_involv_from_date, owner_of_place_status, ownership_last_checked_date)
 VALUES (318741, 318710, NULL, 'OWNEROFLOCATION', NULL, 31870102, DATE '2015-01-01', 'CONFIRMED', DATE '2023-01-01');
@@ -182,23 +184,31 @@ VALUES (318742, 318714, NULL, 'OWNEROFLOCATION', NULL, 31870102, DATE '2015-01-0
 INSERT INTO feature_involvement (feature_involvement_pk, feature_pk, cph, feature_involvement_type, feature_involv_to_date,
                                  party_role_pk, feature_involv_from_date, owner_of_place_status, ownership_last_checked_date)
 VALUES (318743, 318711, NULL, 'OWNEROFLOCATION', DATE '2019-12-31', 31870102, DATE '2010-01-01', 'CONFIRMED', DATE '2018-01-01');
+INSERT INTO feature_involvement (feature_involvement_pk, feature_pk, cph, feature_involvement_type, feature_involv_to_date,
+                                 party_role_pk, feature_involv_from_date, owner_of_place_status, ownership_last_checked_date)
+VALUES (318744, 318713, NULL, 'OWNEROFLOCATION', NULL, 31870102, DATE '2015-01-01', 'CONFIRMED', DATE '2023-01-01');
 
--- 9) Livestock units. U3187042's only primary location has ended
+-- 9) Livestock units. U3187042's only primary location has ended; U3187045
+--    was active but is now INACTIVE
 INSERT INTO asset (asset_pk, animal_pk) VALUES (318750, NULL);
 INSERT INTO asset (asset_pk, animal_pk) VALUES (318751, NULL);
 INSERT INTO asset (asset_pk, animal_pk) VALUES (318752, NULL);
 INSERT INTO asset (asset_pk, animal_pk) VALUES (318753, NULL);
 INSERT INTO asset (asset_pk, animal_pk) VALUES (318754, NULL);
+INSERT INTO asset (asset_pk, animal_pk) VALUES (318755, NULL);
 INSERT INTO livestock_unit (asset_pk, unit_id) VALUES (318750, 'U3187040');
 INSERT INTO livestock_unit (asset_pk, unit_id) VALUES (318751, 'U3187041');
 INSERT INTO livestock_unit (asset_pk, unit_id) VALUES (318752, 'U3187042');
 INSERT INTO livestock_unit (asset_pk, unit_id) VALUES (318753, 'U3187043');
 INSERT INTO livestock_unit (asset_pk, unit_id) VALUES (318754, 'U3187044');
+INSERT INTO livestock_unit (asset_pk, unit_id) VALUES (318755, 'U3187045');
 INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318750, 'ACTIVE', NULL);
 INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318751, 'ACTIVE', NULL);
 INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318752, 'ACTIVE', NULL);
 INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318753, 'ACTIVE', NULL);
 INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318754, 'ACTIVE', NULL);
+INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318755, 'ACTIVE', DATE '2022-01-01');
+INSERT INTO asset_state (asset_pk, asset_status_code, asset_state_to_dttm) VALUES (318755, 'INACTIVE', NULL);
 INSERT INTO asset_location (feature_pk, asset_pk, asset_location_type, asset_location_to_date, asset_location_from_date)
 VALUES (318715, 318750, 'PRIMARYLOCATION', NULL, DATE '2016-01-01');
 INSERT INTO asset_location (feature_pk, asset_pk, asset_location_type, asset_location_to_date, asset_location_from_date)
@@ -209,6 +219,8 @@ INSERT INTO asset_location (feature_pk, asset_pk, asset_location_type, asset_loc
 VALUES (318710, 318753, 'PRIMARYLOCATION', NULL, DATE '2015-01-01');
 INSERT INTO asset_location (feature_pk, asset_pk, asset_location_type, asset_location_to_date, asset_location_from_date)
 VALUES (318716, 318754, 'PRIMARYLOCATION', NULL, DATE '2016-01-01');
+INSERT INTO asset_location (feature_pk, asset_pk, asset_location_type, asset_location_to_date, asset_location_from_date)
+VALUES (318715, 318755, 'PRIMARYLOCATION', NULL, DATE '2016-01-01');
 
 -- 10) Keepers and owners of units
 --    returned: C3187001 keeps and owns U3187040 at L3187015 (31/870/0006)
@@ -230,9 +242,14 @@ VALUES (318764, 318752, 31870103, 'SECONDARYKEEPEROF', DATE '2015-01-01', NULL, 
 INSERT INTO asset_involvement (asset_involvement_pk, asset_pk, party_role_pk, asset_involvement_type, asset_involvement_from_date,
                                asset_involvement_to_date, ownership_status, keepership_status)
 VALUES (318765, 318753, 31870106, 'PRIMARYKEEPEROF', DATE '2015-01-01', NULL, NULL, 'ACTIVE');
---    excluded: U3187044 at L3187016, held only by the inactive C3187003
+--    returned with no CPH: U3187044 at L3187016, held only by the inactive
+--    C3187003
 INSERT INTO asset_involvement (asset_involvement_pk, asset_pk, party_role_pk, asset_involvement_type, asset_involvement_from_date,
                                asset_involvement_to_date, ownership_status, keepership_status)
 VALUES (318766, 318754, 31870103, 'PRIMARYKEEPEROF', DATE '2016-01-01', NULL, NULL, 'ACTIVE');
+--    excluded: U3187045, an inactive unit
+INSERT INTO asset_involvement (asset_involvement_pk, asset_pk, party_role_pk, asset_involvement_type, asset_involvement_from_date,
+                               asset_involvement_to_date, ownership_status, keepership_status)
+VALUES (318767, 318755, 31870103, 'PRIMARYKEEPEROF', DATE '2016-01-01', NULL, NULL, 'ACTIVE');
 
 COMMIT;

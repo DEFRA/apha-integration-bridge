@@ -34,7 +34,12 @@ export const CustomersRelationships = Joi.object({
 }).required()
 
 export const CphAssociation = Joi.object({
-  cph: Joi.string().required().description('For example 12/345/6789'),
+  cph: Joi.string()
+    .required()
+    .allow(null)
+    .description(
+      'For example 12/345/6789. `null` for a land owner or keeper at a place with no active CPH holder'
+    ),
   role: AssociationRole.required(),
   involvementTypes: Joi.array()
     .items(
@@ -74,7 +79,7 @@ export const Customer = CustomersData.keys({
   cphAssociations: Joi.array()
     .items(CphAssociation)
     .description(
-      'Current CPH associations, one per CPH and role. Only returned when the search finds a single customer'
+      'Current CPH associations, one per CPH and role (or per place, where it has no active CPH holder). Only returned when the search finds a single customer'
     ),
   relationships: CustomersRelationships
 })

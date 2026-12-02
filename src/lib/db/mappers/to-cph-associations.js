@@ -14,8 +14,9 @@ const addOnce = (list, value) => {
 
 /**
  * Groups find-party-cph-associations.sql rows into one association per CPH
- * and role, in the query's order. A row with no location or unit still adds
- * the association, with an empty list.
+ * and role, in the query's order. A place with no active holder has no CPH,
+ * so it gets an association of its own. A row with no location or unit still
+ * adds the association, with an empty list.
  *
  * @param {Record<string, unknown>[]} rows find-party-cph-associations.sql rows
  */
@@ -23,13 +24,15 @@ export const toCphAssociations = (rows) => {
   const associations = new Map()
 
   for (const row of rows) {
-    const key = `${row.cph}|${row.main_role_type}|${row.role_type}`
+    const cph = asNullableString(row.cph)
+    const place = cph ?? `no CPH at ${row.location_id}`
+    const key = `${place}|${row.main_role_type}|${row.role_type}`
 
     let association = associations.get(key)
 
     if (association === undefined) {
       association = {
-        cph: String(row.cph),
+        cph,
         role: {
           mainRoleType: asNullableString(row.main_role_type),
           roleType: asNullableString(row.role_type),

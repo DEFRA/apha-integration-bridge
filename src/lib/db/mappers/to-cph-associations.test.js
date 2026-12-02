@@ -83,6 +83,23 @@ test('keeps the order of the query rows', () => {
   ])
 })
 
+test('gives each place with no CPH its own association', () => {
+  const rows = [
+    row({ cph: null, location_id: 'L1' }),
+    row({ cph: null, location_id: 'L2' })
+  ]
+
+  expect(
+    toCphAssociations(rows).map(({ cph, locationIds }) => ({
+      cph,
+      locationIds
+    }))
+  ).toEqual([
+    { cph: null, locationIds: ['L1'] },
+    { cph: null, locationIds: ['L2'] }
+  ])
+})
+
 test('keeps an association with no location or unit', () => {
   const [association] = toCphAssociations([row({ location_id: null })])
 

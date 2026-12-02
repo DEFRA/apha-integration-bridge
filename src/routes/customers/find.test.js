@@ -1111,8 +1111,19 @@ describe('POST /customers/find — CPH associations', () => {
     roleName: 'CPH Holder'
   }
 
-  // every involvement C3187001 has that is ended, inactive or has no active
-  // holdership is left out
+  const landOwner = {
+    mainRoleType: 'CUSTOMER',
+    roleType: 'LANDOWNER',
+    roleName: 'Land Owner'
+  }
+
+  const keeper = {
+    mainRoleType: 'CUSTOMER',
+    roleType: 'LIVESTOCKKEEPER',
+    roleName: 'Livestock Keeper'
+  }
+
+  // every involvement C3187001 has that is ended or inactive is left out
   const associationsOfC3187001 = [
     {
       cph: '31/870/0001',
@@ -1123,11 +1134,7 @@ describe('POST /customers/find — CPH associations', () => {
     },
     {
       cph: '31/870/0001',
-      role: {
-        mainRoleType: 'CUSTOMER',
-        roleType: 'LANDOWNER',
-        roleName: 'Land Owner'
-      },
+      role: landOwner,
       involvementTypes: ['OWNEROFLOCATION'],
       locationIds: ['L3187010'],
       livestockUnitIds: []
@@ -1142,11 +1149,7 @@ describe('POST /customers/find — CPH associations', () => {
     },
     {
       cph: '31/870/0006',
-      role: {
-        mainRoleType: 'CUSTOMER',
-        roleType: 'LIVESTOCKKEEPER',
-        roleName: 'Livestock Keeper'
-      },
+      role: keeper,
       involvementTypes: ['PRIMARYKEEPEROF'],
       locationIds: ['L3187015'],
       livestockUnitIds: ['U3187040']
@@ -1161,6 +1164,22 @@ describe('POST /customers/find — CPH associations', () => {
       involvementTypes: ['OWNEROF'],
       locationIds: ['L3187015'],
       livestockUnitIds: ['U3187040']
+    },
+    // places with no active holder: L3187014 has no holdership, and
+    // L3187016's only holder is inactive
+    {
+      cph: null,
+      role: landOwner,
+      involvementTypes: ['OWNEROFLOCATION'],
+      locationIds: ['L3187014'],
+      livestockUnitIds: []
+    },
+    {
+      cph: null,
+      role: keeper,
+      involvementTypes: ['PRIMARYKEEPEROF'],
+      locationIds: ['L3187016'],
+      livestockUnitIds: ['U3187044']
     }
   ]
 
@@ -1224,7 +1243,7 @@ describe('POST /customers/find — CPH associations', () => {
     expect(associationQueries).toBe(1)
   })
 
-  test('excludes ended, inactive and unheld involvements', async () => {
+  test('excludes ended and inactive involvements, units and places', async () => {
     const { result } = await find({ ids: ['C3187001'] })
 
     const [customer] = result.data
@@ -1246,15 +1265,15 @@ describe('POST /customers/find — CPH associations', () => {
     }
 
     // U3187041 ended keepership, U3187042 ended primary location, U3187043
-    // ended keeper role, U3187044 no active holdership
-    expect(unitIds).toEqual(['U3187040', 'U3187040'])
+    // ended keeper role, U3187045 inactive unit
+    expect(unitIds).toEqual(['U3187040', 'U3187040', 'U3187044'])
 
-    // the ownership of L3187011 has ended and L3187014 has no holdership
-    const landOwner = customer.cphAssociations.find(
-      ({ role }) => role.roleType === 'LANDOWNER'
-    )
+    // the ownership of L3187011 has ended and L3187013 is an inactive place
+    const ownedLocationIds = customer.cphAssociations
+      .filter(({ role }) => role.roleType === 'LANDOWNER')
+      .flatMap(({ locationIds }) => locationIds)
 
-    expect(landOwner.locationIds).toEqual(['L3187010'])
+    expect(ownedLocationIds).toEqual(['L3187010', 'L3187014'])
   })
 
   test('returns an empty array for a single customer with no associations', async () => {

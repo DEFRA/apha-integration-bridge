@@ -123,15 +123,15 @@ Each `roles` entry is a current SAM role: `mainRoleType`, `roleType`, `roleName`
 
 `cphAssociations` is only returned when the search finds a single customer: an ID search for one customer (unknown or organisation IDs alongside it are ignored), or an e-mail search with one match. A search that finds more than one customer, or spans more than one page, leaves it out. It is `[]` for a customer with no associations.
 
-There is one entry per CPH and role, ordered by `cph`, `role.mainRoleType` and `role.roleType`:
+There is one entry per CPH and role, ordered by `cph`, `role.mainRoleType` and `role.roleType`, with the entries that have no CPH last:
 
-- `cph`
+- `cph`: `null` for a land owner or keeper at a location with no active CPH holder. Each such location has its own entry
 - `role`: `mainRoleType`, `roleType` and `roleName` (or `null`)
 - `involvementTypes`: `CPHHOLDERSHIP` for a holder, `OWNEROFLOCATION` for a land owner, `PRIMARYKEEPEROF`, `SECONDARYKEEPEROF` or `OWNEROF` for a keeper or owner of livestock
 - `locationIds`: empty if SAM has no location for it
 - `livestockUnitIds`: only for keepers and owners of livestock, otherwise empty
 
-A land owner's or keeper's CPH is the CPH of the active holdership at the location (the unit's current primary location for a keeper). Holderships are active on the same rules as `POST /holdings/find`. Ended involvements and ended roles are not included, and nor is an owner or keeper at a location with no active holdership.
+A land owner's or keeper's CPH is the CPH of the active holdership at the location (the unit's current primary location for a keeper). Holderships are active on the same rules as `POST /holdings/find`. Ended involvements, ended roles, inactive locations and inactive livestock units (by their current SAM `ASSET_STATE`) are not included.
 
 These values are not masked without the `pii` scope.
 
