@@ -715,6 +715,43 @@ describe('POST /case-management/case', () => {
       expect(mockUploadCaseFile).toHaveBeenCalledTimes(2)
       expect(mockCreateOrUpdateCase).toHaveBeenCalledTimes(1)
     })
+
+    test('creates case and passes multi-line earTags and earTagsCalves key facts through', async () => {
+      const server = await createTestServer()
+
+      mockCreateApplication.mockResolvedValue(mockSuccessfulCompositeResponse)
+      mockUploadApplicationFile.mockResolvedValue(
+        mockSuccessfulCompositeResponse
+      )
+      mockCreateOrUpdateCase.mockResolvedValue(mockSuccessfulCreateCaseResponse)
+
+      const earTags = {
+        type: 'text',
+        value: 'UK123456700001\nUK123456700002\nUK123456700003'
+      }
+      const earTagsCalves = {
+        type: 'text',
+        value: 'UK123456700004\nUK123456700005'
+      }
+
+      const payload = createValidPayload()
+      payload.keyFacts = {
+        ...payload.keyFacts,
+        earTags,
+        earTagsCalves
+      }
+
+      const res = await createCase(server, payload)
+
+      expect(res.statusCode).toBe(201)
+      expect(buildKeyFactsRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          keyFacts: expect.objectContaining({ earTags, earTagsCalves })
+        }),
+        expect.anything()
+      )
+      expect(mockAddKeyFacts).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('Error handling', () => {

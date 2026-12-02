@@ -61,6 +61,7 @@ Common optional keys include:
 - `originKeeperName`, `destinationKeeperName`
 - `additionalInformation`
 - `biosecurityMaps` (array of file reference strings)
+- `earTags`, `earTagsCalves` (text: the ear tags as the user typed them, separated by newlines)
 
 ### `applicant` shape
 
