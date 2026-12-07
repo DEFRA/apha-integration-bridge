@@ -8,6 +8,7 @@ import { clientScopesPlugin } from '../../common/helpers/client-scopes.js'
 import { oracleDb } from '../../common/helpers/oracledb.js'
 import { opentelemetryPlugin } from '../../common/helpers/telemetry.js'
 import { piiContextPlugin } from '../../common/helpers/pii-context.js'
+import { config } from '../../config.js'
 import * as executeOperation from '../../lib/db/operations/execute.js'
 import { findPartyCphAssociationsQuery } from '../../lib/db/queries/find-party-cph-associations.js'
 
@@ -1220,16 +1221,26 @@ describe('POST /customers/find — CPH associations', () => {
     const response = await server.inject({ method: 'POST', url, payload })
 
     let associationQueries = 0
+    let customerTypeQueries = 0
 
     for (const [, query] of executeSpy.mock.calls) {
-      if (/** @type {{ sql: string }} */ (query).sql === associationsSql) {
+      const { sql } = /** @type {{ sql: string }} */ (query)
+
+      if (sql === associationsSql) {
         associationQueries++
+      } else if (sql.includes('customer_type_by_party')) {
+        customerTypeQueries++
       }
     }
 
     const result = /** @type {Record<string, any>} */ (response.result)
 
-    return { statusCode: response.statusCode, result, associationQueries }
+    return {
+      statusCode: response.statusCode,
+      result,
+      associationQueries,
+      customerTypeQueries
+    }
   }
 
   test('returns every active association of a single customer, holder, land owner and keeper, with one query', async () => {
@@ -1307,8 +1318,16 @@ describe('POST /customers/find — CPH associations', () => {
     expect(result.data[0].cphAssociations).toEqual(associationsOfC3187001)
   })
 
+  test('looks no further than the page when the whole search is on it', async () => {
+    const { customerTypeQueries } = await find({
+      ids: ['C9999999', 'C3187001']
+    })
+
+    expect(customerTypeQueries).toBe(0)
+  })
+
   test.each(['1', '2'])(
-    'leaves the field out when the search spans pages (page %s)',
+    'leaves the field out when several customers are found across pages (page %s)',
     async (page) => {
       const { result, associationQueries } = await find(
         { ids: ['C3187001', 'C3187004'] },
@@ -1320,6 +1339,51 @@ describe('POST /customers/find — CPH associations', () => {
       expect(associationQueries).toBe(0)
     }
   )
+
+  test.each([
+    ['an unknown id', ['C3187001', 'C9999999'], '1'],
+    ['an unknown id', ['C9999999', 'C3187001'], '2'],
+    ['an organisation id', ['O123456', 'C3187001'], '2']
+  ])(
+    'enriches a single customer paged apart from %s (%j, page %s)',
+    async (_, ids, page) => {
+      const { result, customerTypeQueries } = await find(
+        { ids },
+        { page, pageSize: '1' }
+      )
+
+      expect(result.data.map(({ id }) => id)).toEqual(['C3187001'])
+      expect(result.data[0].cphAssociations).toEqual(associationsOfC3187001)
+      expect(customerTypeQueries).toBe(1)
+    }
+  )
+
+  test('returns an empty page for the other id of a single customer search', async () => {
+    const { result, associationQueries } = await find(
+      { ids: ['C3187001', 'C9999999'] },
+      { page: '2', pageSize: '1' }
+    )
+
+    expect(result.data).toEqual([])
+    expect(associationQueries).toBe(0)
+  })
+
+  test('counts persons in batches of the largest page', async () => {
+    const maxPageSize = config.get('pagination.maxPageSize')
+    const unknownIds = Array.from(
+      { length: maxPageSize },
+      (_, index) => `C9${String(index).padStart(6, '0')}`
+    )
+
+    const { result, customerTypeQueries } = await find(
+      { ids: [...unknownIds, 'C3187001'] },
+      { page: '2', pageSize: String(maxPageSize) }
+    )
+
+    expect(result.data.map(({ id }) => id)).toEqual(['C3187001'])
+    expect(result.data[0].cphAssociations).toEqual(associationsOfC3187001)
+    expect(customerTypeQueries).toBe(2)
+  })
 
   test('enriches an e-mail search with exactly one match', async () => {
     const { result } = await find({
