@@ -43,6 +43,14 @@ export async function execute(connection, query) {
               metadata.name = metadata.name.toLowerCase()
 
               /**
+               * fetch CLOBs as strings
+               */
+              const type =
+                metadata.dbType === OracleDB.DB_TYPE_CLOB
+                  ? { type: OracleDB.STRING }
+                  : undefined
+
+              /**
                * if a marshaller is defined for this column, return a converter function
                * that applies the marshaller to the value
                */
@@ -50,6 +58,7 @@ export async function execute(connection, query) {
 
               if (marshaller) {
                 return {
+                  ...type,
                   converter: (value) => {
                     return marshaller.reduce((intermediateValue, fn) => {
                       return fn(intermediateValue)
@@ -57,6 +66,8 @@ export async function execute(connection, query) {
                   }
                 }
               }
+
+              return type
             }
           })
 

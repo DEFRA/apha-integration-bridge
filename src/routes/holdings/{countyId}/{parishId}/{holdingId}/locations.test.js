@@ -11,6 +11,7 @@ import route from './locations.js'
  * Runs against the local Oracle fixtures. 29/820/0001 is seeded by
  * .docker-compose/oracledb/015_add_holding_sub_resource_scenarios.sql and
  * 98/001/0001's sub-locations by 011_add_holdership_and_sub_location_columns.sql
+ * and 31/880/0001 by 025_add_location_animal_purpose_scenarios.sql
  */
 
 /** @type {import('@hapi/hapi').Server} */
@@ -115,7 +116,8 @@ const hillTopFarm = {
       type: 'animal-commodities',
       id: 'U298240',
       animalQuantities: 0,
-      species: null
+      species: null,
+      purposes: []
     }
   ],
   facilities: [],
@@ -148,7 +150,8 @@ const lowBarn = {
       type: 'animal-commodities',
       id: 'U298241',
       animalQuantities: 0,
-      species: null
+      species: null,
+      purposes: []
     }
   ],
   facilities: [],
@@ -295,6 +298,51 @@ describe('GET /holdings/{countyId}/{parishId}/{holdingId}/locations', () => {
       })
     }
   )
+
+  test('returns the current purposes of the animals of each livestock unit', async () => {
+    const { statusCode, result } = await getLocations('31/880/0001')
+
+    expect(statusCode).toBe(200)
+    expect(
+      result.data[0].livestockUnits.map(({ id, purposes }) => ({
+        id,
+        purposes
+      }))
+    ).toEqual([
+      {
+        id: 'U318801',
+        purposes: [
+          {
+            code: 'CHK-EGGLAYIN-EL',
+            description: 'Chicken Egg Laying Egg layers'
+          }
+        ]
+      },
+      { id: 'U318802', purposes: [] },
+      { id: 'U318803', purposes: [] },
+      {
+        id: 'U318804',
+        purposes: [
+          {
+            code: 'CHK-MEAT-BM',
+            description: 'Chicken Meat Breeding for meat'
+          },
+          { code: 'CHK-MEAT-RM', description: 'Chicken Meat Reared for meat' }
+        ]
+      },
+      {
+        id: 'U318805',
+        purposes: [{ code: 'NK-EGGLAYIN-NK', description: null }]
+      },
+      { id: 'U318806', purposes: [] },
+      {
+        id: 'U318807',
+        purposes: [
+          { code: 'CTT-DAIRY-PRD', description: 'Cattle Dairy Producer' }
+        ]
+      }
+    ])
+  })
 
   test('returns 404 for an unsupported version', async () => {
     const { statusCode, result } = await getLocations('29/820/0001', {
