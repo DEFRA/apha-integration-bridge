@@ -607,6 +607,51 @@ describe('locations/find', () => {
         unit('U318811', 500, 'Chicken', [eggLayers])
       ])
     })
+
+    /**
+     * @param {string[]} ids
+     * @param {string} [query]
+     */
+    const find = async (ids, query = '') => {
+      const server = await createServer()
+      const response = await server.inject({
+        method: 'POST',
+        payload: { ids },
+        url: `${path}${query}`
+      })
+
+      return /** @type {PostFindLocationsResponse} */ (response.result).data
+    }
+
+    test('returns the same purposes whatever the page or page size', async () => {
+      const [purposeFarm] = await find(['L318800'])
+
+      expect(await find(['L318800', 'L318810'], '?page=1&pageSize=1')).toEqual([
+        purposeFarm
+      ])
+      expect(await find(['L99999', 'L318800'], '?page=2&pageSize=1')).toEqual([
+        purposeFarm
+      ])
+    })
+
+    test('ignores an unknown id sent alongside, which gives an empty page of its own', async () => {
+      const [purposeFarm] = await find(['L318800'])
+
+      expect(await find(['L99999', 'L318800'])).toEqual([purposeFarm])
+      expect(await find(['L99999', 'L318800'], '?page=1&pageSize=1')).toEqual(
+        []
+      )
+    })
+
+    test('returns every unit and purpose of a location on a page of one', async () => {
+      const [purposeFarm] = await find(['L318800'], '?page=1&pageSize=1')
+
+      expect(purposeFarm.livestockUnits).toHaveLength(7)
+      expect(
+        purposeFarm.livestockUnits.find(({ id }) => id === 'U318804').purposes
+      ).toHaveLength(2)
+      expect(await find(['L318800'])).toEqual([purposeFarm])
+    })
   })
 
   describe('Error handling', () => {
