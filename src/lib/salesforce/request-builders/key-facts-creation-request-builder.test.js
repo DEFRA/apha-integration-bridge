@@ -78,6 +78,26 @@ describe('buildKeyFactsRequest', () => {
       TBL_Application__c: applicationId
     })
   })
+
+  test('should turn country into one key fact record', () => {
+    const payload = createPayload()
+    payload.keyFacts.country = { type: 'text', value: 'England' }
+
+    const result = buildKeyFactsRequest(payload, applicationId)
+
+    expect(result.records).toHaveLength(4)
+
+    const record = result.records.find((r) => r.TBL_Key__c === 'country')
+
+    expect(record).toEqual({
+      attributes: { type: 'TBL_KeyFact__c', referenceId: 'country' },
+      TBL_Key__c: 'country',
+      TBL_Value__c: '"England"',
+      TBL_EntityType__c: 'text',
+      TBL_Status__c: KeyFactStatus.UNVALIDATED,
+      TBL_Application__c: applicationId
+    })
+  })
 })
 
 /**

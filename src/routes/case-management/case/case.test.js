@@ -448,6 +448,28 @@ describe('POST /case-management/case', () => {
       expect(mockCreateApplication).not.toHaveBeenCalled()
     })
 
+    test.each(['Northern Ireland', 'england', ''])(
+      'returns 400 for country key fact value "%s"',
+      async (value) => {
+        const server = await createTestServer()
+
+        const payload = createValidPayload()
+
+        const res = await createCase(server, {
+          ...payload,
+          keyFacts: { ...payload.keyFacts, country: { type: 'text', value } }
+        })
+
+        expect(res.statusCode).toBe(400)
+
+        const body = /** @type {Record<string, any>} */ (res.result)
+
+        expect(body.code).toBe('BAD_REQUEST')
+        expect(body.errors[0].message).toContain('keyFacts.country.value')
+        expect(mockCreateApplication).not.toHaveBeenCalled()
+      }
+    )
+
     test('returns 400 for empty payload', async () => {
       const server = await createTestServer()
 
@@ -745,6 +767,57 @@ describe('POST /case-management/case', () => {
         }),
         expect.anything()
       )
+      expect(mockAddKeyFacts).toHaveBeenCalledTimes(1)
+    })
+
+    test.each(['England', 'Wales', 'Scotland'])(
+      'creates case and passes the country key fact through for %s',
+      async (value) => {
+        const server = await createTestServer()
+
+        mockCreateApplication.mockResolvedValue(mockSuccessfulCompositeResponse)
+        mockUploadApplicationFile.mockResolvedValue(
+          mockSuccessfulCompositeResponse
+        )
+        mockCreateOrUpdateCase.mockResolvedValue(
+          mockSuccessfulCreateCaseResponse
+        )
+
+        const country = { type: 'text', value }
+
+        const payload = createValidPayload()
+
+        const res = await createCase(server, {
+          ...payload,
+          keyFacts: { ...payload.keyFacts, country }
+        })
+
+        expect(res.statusCode).toBe(201)
+        expect(buildKeyFactsRequest).toHaveBeenCalledWith(
+          expect.objectContaining({
+            keyFacts: expect.objectContaining({ country })
+          }),
+          expect.anything()
+        )
+        expect(mockAddKeyFacts).toHaveBeenCalledTimes(1)
+      }
+    )
+
+    test('creates case when the country key fact is left out', async () => {
+      const server = await createTestServer()
+
+      mockCreateApplication.mockResolvedValue(mockSuccessfulCompositeResponse)
+      mockUploadApplicationFile.mockResolvedValue(
+        mockSuccessfulCompositeResponse
+      )
+      mockCreateOrUpdateCase.mockResolvedValue(mockSuccessfulCreateCaseResponse)
+
+      const payload = createValidPayload()
+      delete payload.keyFacts.country
+
+      const res = await createCase(server, payload)
+
+      expect(res.statusCode).toBe(201)
       expect(mockAddKeyFacts).toHaveBeenCalledTimes(1)
     })
   })
