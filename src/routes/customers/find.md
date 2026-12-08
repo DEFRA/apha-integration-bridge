@@ -58,6 +58,7 @@ E-mail search example:
 - If you send mixed IDs, only customer (person) matches are returned.
 - Organisation IDs are ignored by this endpoint.
 - Unknown IDs are ignored.
+- Pages are over the IDs you send, not the customers found, so a page whose IDs are all unknown or organisations is empty. Follow `links.next` for the rest.
 
 ## E-mail search behavior
 
