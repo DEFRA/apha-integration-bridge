@@ -55,6 +55,29 @@ describe('buildKeyFactsRequest', () => {
     expect(originAddressRecord.TBL_EntityType__c).toBe('address')
     expect(requesterRecord.TBL_Status__c).toBe(KeyFactStatus.UNVALIDATED)
   })
+
+  test('should turn earTags into one key fact record, holding the whole multi-line value', () => {
+    const payload = createPayload()
+    payload.keyFacts.earTags = {
+      type: 'text',
+      value: 'UK123456700001\r\nUK123456700002\r\nUK123456700003'
+    }
+
+    const result = buildKeyFactsRequest(payload, applicationId)
+
+    expect(result.records).toHaveLength(4)
+
+    const record = result.records.find((r) => r.TBL_Key__c === 'earTags')
+
+    expect(record).toEqual({
+      attributes: { type: 'TBL_KeyFact__c', referenceId: 'earTags' },
+      TBL_Key__c: 'earTags',
+      TBL_Value__c: '"UK123456700001\\r\\nUK123456700002\\r\\nUK123456700003"',
+      TBL_EntityType__c: 'text',
+      TBL_Status__c: KeyFactStatus.UNVALIDATED,
+      TBL_Application__c: applicationId
+    })
+  })
 })
 
 /**

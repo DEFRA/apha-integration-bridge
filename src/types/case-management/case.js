@@ -183,6 +183,9 @@ const FileArrayKeyFactItemSchema = KeyFactItemSchema.keys({
  * @property {NameKeyFactItem} [destinationKeeperName]
  * @property {TextKeyFactItem} [requesterCph]
  * @property {FileArrayKeyFactItem} [biosecurityMaps]
+ * @property {TextKeyFactItem} [language]
+ * @property {TextKeyFactItem} [country]
+ * @property {TextKeyFactItem} [earTags]
  */
 
 const KeyFactsSchema = Joi.object({
@@ -200,7 +203,8 @@ const KeyFactsSchema = Joi.object({
   requesterCph: TextKeyFactItemSchema.optional(),
   biosecurityMaps: FileArrayKeyFactItemSchema.optional(),
   language: TextKeyFactItemSchema.optional(),
-  country: TextKeyFactItemSchema.optional()
+  country: TextKeyFactItemSchema.optional(),
+  earTags: TextKeyFactItemSchema.optional()
 })
 
 /**
