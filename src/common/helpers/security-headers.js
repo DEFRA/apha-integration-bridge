@@ -14,6 +14,7 @@ import Boom from '@hapi/boom'
  * - Cache-Control: no-store (API routes only, to prevent caching of PII)
  * - Pragma: no-cache (API routes only)
  * - Referrer-Policy: no-referrer (all routes)
+ * - Cross-Origin-Embedder-Policy: require-corp (all routes)
  * - Cross-Origin-Opener-Policy: same-origin (all routes)
  * - Cross-Origin-Resource-Policy: same-origin (all routes)
  * - Permissions-Policy: Disables camera, microphone, geolocation, browsing-topics (all routes)
@@ -46,6 +47,7 @@ export const securityHeaders = {
 
         // Headers applied to all routes
         set('Referrer-Policy', 'no-referrer')
+        set('Cross-Origin-Embedder-Policy', 'require-corp')
         set('Cross-Origin-Opener-Policy', 'same-origin')
         set('Cross-Origin-Resource-Policy', 'same-origin')
         set(
