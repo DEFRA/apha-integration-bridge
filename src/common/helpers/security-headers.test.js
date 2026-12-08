@@ -51,6 +51,7 @@ describe('securityHeaders plugin', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.headers['referrer-policy']).toBe('no-referrer')
+    expect(res.headers['cross-origin-embedder-policy']).toBe('require-corp')
     expect(res.headers['cross-origin-opener-policy']).toBe('same-origin')
     expect(res.headers['cross-origin-resource-policy']).toBe('same-origin')
     expect(res.headers['permissions-policy']).toBe(
@@ -67,6 +68,8 @@ describe('securityHeaders plugin', () => {
     const res = await server.inject({ method: 'GET', url: '/api/error' })
 
     expect(res.statusCode).toBe(400)
+    expect(res.headers['cross-origin-embedder-policy']).toBe('require-corp')
+    expect(res.headers['cross-origin-opener-policy']).toBe('same-origin')
     expect(res.headers['content-security-policy']).toBe(
       "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     )
@@ -82,6 +85,7 @@ describe('securityHeaders plugin', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.headers['referrer-policy']).toBe('no-referrer')
+    expect(res.headers['cross-origin-embedder-policy']).toBe('require-corp')
     expect(res.headers['cross-origin-opener-policy']).toBe('same-origin')
     expect(res.headers['content-security-policy']).toBeUndefined()
     expect(res.headers['pragma']).toBeUndefined()
