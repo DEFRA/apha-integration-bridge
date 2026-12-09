@@ -255,7 +255,7 @@ async function createTestServer() {
 
   registerStrictAuthStrategy(server)
 
-  server.ext('onPreHandler', (request, h) => {
+  server.ext('onRequest', (request, h) => {
     request.logger = /** @type {any} */ ({
       error: mockLoggerError,
       info: jest.fn()
@@ -328,6 +328,10 @@ function createValidPayload() {
       requester: {
         type: 'text',
         value: 'destination'
+      },
+      country: {
+        type: 'text',
+        value: 'England'
       }
     },
     applicant: {
@@ -428,6 +432,15 @@ describe('POST /case-management/case', () => {
 
       expect(body.code).toBe('BAD_REQUEST')
       expect(body.errors).toBeDefined()
+      expect(body.errors[0].message).toContain('keyFacts.licenceType')
+      expect(mockLoggerError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          validationErrors: expect.arrayContaining([
+            { path: 'keyFacts.licenceType', type: 'any.required' }
+          ])
+        }),
+        'Case creation request validation failed'
+      )
       expect(mockCreateApplication).not.toHaveBeenCalled()
     })
 
@@ -482,6 +495,25 @@ describe('POST /case-management/case', () => {
       expect(body.code).toBe('BAD_REQUEST')
       expect(body.errors).toBeDefined()
       expect(body.errors.length).toBeGreaterThan(0)
+      expect(body.errors[0].message).toContain('journeyId')
+      expect(body.errors[0].message).toContain('journeyVersion')
+      expect(body.errors[0].message).toContain('applicationReferenceNumber')
+      expect(body.errors[0].message).toContain('keyFacts')
+      expect(mockLoggerError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          validationErrors: expect.arrayContaining([
+            expect.objectContaining({
+              path: 'journeyId',
+              type: 'any.required'
+            }),
+            expect.objectContaining({
+              path: 'keyFacts',
+              type: 'any.required'
+            })
+          ])
+        }),
+        'Case creation request validation failed'
+      )
       expect(mockCreateApplication).not.toHaveBeenCalled()
     })
   })
@@ -803,22 +835,18 @@ describe('POST /case-management/case', () => {
       }
     )
 
-    test('creates case when the country key fact is left out', async () => {
+    test('returns 400 when the country key fact is left out', async () => {
       const server = await createTestServer()
-
-      mockCreateApplication.mockResolvedValue(mockSuccessfulCompositeResponse)
-      mockUploadApplicationFile.mockResolvedValue(
-        mockSuccessfulCompositeResponse
-      )
-      mockCreateOrUpdateCase.mockResolvedValue(mockSuccessfulCreateCaseResponse)
 
       const payload = createValidPayload()
       delete payload.keyFacts.country
 
       const res = await createCase(server, payload)
 
-      expect(res.statusCode).toBe(201)
-      expect(mockAddKeyFacts).toHaveBeenCalledTimes(1)
+      expect(res.statusCode).toBe(400)
+      const body = /** @type {Record<string, any>} */ (res.result)
+      expect(body.errors[0].message).toContain('keyFacts.country')
+      expect(mockCreateApplication).not.toHaveBeenCalled()
     })
   })
 

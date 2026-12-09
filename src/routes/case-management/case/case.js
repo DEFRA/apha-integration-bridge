@@ -69,8 +69,21 @@ const options = {
         .description('Accept header for API versioning'),
       'Content-Type': Joi.string().allow('application/json')
     }).options({ allowUnknown: true }),
-    failAction: (request, h, error) =>
-      HTTPException.failValidation(request, h, error)
+    failAction: (request, h, error) => {
+      if (error instanceof Joi.ValidationError) {
+        request.logger.error(
+          {
+            validationErrors: error.details.map(({ path, type }) => ({
+              path: path.join('.'),
+              type
+            }))
+          },
+          'Case creation request validation failed'
+        )
+      }
+
+      return HTTPException.failValidation(request, h, error)
+    }
   },
   response: {
     status: {
