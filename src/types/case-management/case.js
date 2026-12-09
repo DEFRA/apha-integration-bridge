@@ -152,6 +152,17 @@ const MovementDirectionKeyFactItemSchema = TextKeyFactItemSchema.keys({
 })
 
 /**
+ * @typedef {Object} CountryKeyFactItem
+ * @property {'text'} type
+ * @property {'England'|'Wales'|'Scotland'} value
+ */
+
+const CountryKeyFactItemSchema = TextKeyFactItemSchema.keys({
+  type: Joi.string().valid('text').required(),
+  value: Joi.string().valid('England', 'Wales', 'Scotland').required()
+})
+
+/**
  * @typedef {Object} FileKeyFactItem
  * @property {'file'} type
  * @property {string} value
@@ -184,7 +195,7 @@ const FileArrayKeyFactItemSchema = KeyFactItemSchema.keys({
  * @property {TextKeyFactItem} [requesterCph]
  * @property {FileArrayKeyFactItem} [biosecurityMaps]
  * @property {TextKeyFactItem} [language]
- * @property {TextKeyFactItem} [country]
+ * @property {CountryKeyFactItem} country
  * @property {TextKeyFactItem} [earTags]
  */
 
@@ -203,7 +214,7 @@ const KeyFactsSchema = Joi.object({
   requesterCph: TextKeyFactItemSchema.optional(),
   biosecurityMaps: FileArrayKeyFactItemSchema.optional(),
   language: TextKeyFactItemSchema.optional(),
-  country: TextKeyFactItemSchema.optional(),
+  country: CountryKeyFactItemSchema.required(),
   earTags: TextKeyFactItemSchema.optional()
 })
 
@@ -275,6 +286,10 @@ export const CreateCasePayloadSchema = Joi.object({
   keyFacts: KeyFactsSchema.required(),
   applicant: GuestCustomerDetailsSchema.optional() // making this optional as not in use anymore since we are not creating customer.
 })
+  .messages({
+    'any.required': 'Required property {{#label}} is missing'
+  })
+  .prefs({ abortEarly: false })
   .description('Case creation API request payload')
   .label('Create Case Request')
 

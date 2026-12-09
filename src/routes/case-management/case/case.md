@@ -61,6 +61,7 @@ Common optional keys include:
 - `originKeeperName`, `destinationKeeperName`
 - `additionalInformation`
 - `biosecurityMaps` (array of file reference strings)
+- `country` (`England`, `Wales` or `Scotland`)
 - `earTags` (text: the ear tags as the user typed them. Calf and older animal ear tags are merged into this one value, calves first, separated by line breaks)
 
 ### `applicant` shape
