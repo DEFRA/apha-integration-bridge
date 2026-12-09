@@ -35,3 +35,26 @@ test('binds nothing when the query has no bindings', async () => {
     expect.anything()
   )
 })
+
+test('fetches a CLOB column as a string', async () => {
+  const connection = {
+    execute: jest.fn(async () => ({ rows: [] }))
+  }
+
+  await execute(/** @type {any} */ (connection), { sql: 'SELECT 1 FROM DUAL' })
+
+  const [, , options] = /** @type {any[]} */ (connection.execute.mock.calls[0])
+
+  expect(
+    options.fetchTypeHandler({
+      name: 'PURPOSES',
+      dbType: OracleDB.DB_TYPE_CLOB
+    })
+  ).toEqual({ type: OracleDB.STRING })
+  expect(
+    options.fetchTypeHandler({
+      name: 'UNIT_ID',
+      dbType: OracleDB.DB_TYPE_VARCHAR
+    })
+  ).toBeUndefined()
+})

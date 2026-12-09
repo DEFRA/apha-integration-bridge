@@ -58,6 +58,7 @@ E-mail search example:
 - If you send mixed IDs, only customer (person) matches are returned.
 - Organisation IDs are ignored by this endpoint.
 - Unknown IDs are ignored.
+- Pages are over the IDs you send, not the customers found, so a page whose IDs are all unknown or organisations is empty. Follow `links.next` for the rest.
 
 ## E-mail search behavior
 
@@ -121,7 +122,7 @@ Each `roles` entry is a current SAM role: `mainRoleType`, `roleType`, `roleName`
 
 ### CPH associations
 
-`cphAssociations` is only returned when the search finds a single customer: an ID search for one customer (unknown or organisation IDs alongside it are ignored), or an e-mail search with one match. A search that finds more than one customer, or spans more than one page, leaves it out. It is `[]` for a customer with no associations.
+`cphAssociations` is only returned when the search finds a single customer: an ID search for one customer (unknown or organisation IDs alongside it are ignored), or an e-mail search with one match. This doesn't depend on `pageSize`: if the IDs span more than one page, the customer is enriched on whichever page it is returned, as long as none of the other IDs on any page is a customer. A search that finds more than one customer leaves it out. It is `[]` for a customer with no associations.
 
 There is one entry per CPH and role, ordered by `cph`, `role.mainRoleType` and `role.roleType`, with the entries that have no CPH last:
 

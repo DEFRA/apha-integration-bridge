@@ -4,6 +4,7 @@ import Joi from 'joi'
 import { loadDocumentation } from '../../common/helpers/documentation.js'
 import { hasPiiScope } from '../../common/helpers/pii-context.js'
 import { findCustomerIdsByEmail } from '../../lib/db/queries/find-customer-ids-by-email.js'
+import { getCustomerTypes } from '../../lib/db/queries/get-customer-types.js'
 import {
   findCustomers,
   FindCustomersSchema
@@ -95,6 +96,32 @@ const metrics = createMetricsLogger()
  */
 
 /**
+ * Counts the active persons among `ids`, stopping once `limit` is reached.
+ * Ids are checked a page at a time, so no query takes more than a page does.
+ *
+ * @param {import('oracledb').Connection} connection
+ * @param {string[]} ids
+ * @param {number} limit
+ */
+const countPersons = async (connection, ids, limit) => {
+  const batchSize = config.get('pagination.maxPageSize')
+  let persons = 0
+
+  for (let i = 0; i < ids.length && persons < limit; i += batchSize) {
+    const customerTypes = await getCustomerTypes(
+      connection,
+      ids.slice(i, i + batchSize)
+    )
+
+    persons += [...customerTypes.values()].filter(
+      (customerType) => customerType === 'PERSON'
+    ).length
+  }
+
+  return persons
+}
+
+/**
  * Adds the customers on the current page of `findRequest` to it.
  *
  * @param {import('../../types/api.js').ControllerRequest} request
@@ -106,10 +133,14 @@ const addCustomers = async (request, findRequest, connection) => {
     return
   }
 
-  // CPH associations are only added when the whole search is on this page
+  // CPH associations are only added for a single customer. findCustomers checks
+  // the page; a search spanning pages also needs no other customer elsewhere
+  const withCphAssociations =
+    (findRequest.page === 1 && !findRequest.hasRemainingIds()) ||
+    (await countPersons(connection, findRequest.distinctIds, 2)) === 1
+
   const customers = await findCustomers(connection, findRequest.ids, 'PERSON', {
-    withCphAssociations:
-      findRequest.page === 1 && !findRequest.hasRemainingIds()
+    withCphAssociations
   })
 
   const isDevelopment = config.get('isDevelopment')

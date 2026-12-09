@@ -3,6 +3,25 @@ import { asNullableOrNAString } from './as-nullable-or-na-string.js'
 import { createLocation } from './create-location.js'
 
 /**
+ * Parses the purposes JSON built by find-locations.sql
+ *
+ * @param {unknown} value
+ * @returns {{ code: string; description: string | null }[]}
+ */
+const toPurposes = (value) => {
+  const json = asNullableString(value)
+
+  if (!json) {
+    return []
+  }
+
+  return JSON.parse(json).map(({ code, description }) => ({
+    code,
+    description: asNullableString(description)
+  }))
+}
+
+/**
  * @param {Record<string, unknown>} row
  */
 export const toLocation = (row) => {
@@ -23,7 +42,8 @@ export const toLocation = (row) => {
       type: 'animal-commodities',
       id: unitId,
       animalQuantities: Number(row.usual_quantity_of_animals ?? 0),
-      species: asNullableOrNAString(row.species)
+      species: asNullableOrNAString(row.species),
+      purposes: toPurposes(row.purposes)
     })
   }
 

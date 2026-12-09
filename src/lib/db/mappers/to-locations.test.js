@@ -73,13 +73,15 @@ test('toLocations accumulates livestock units and facilities for a location', ()
     type: 'animal-commodities',
     id: '1001',
     animalQuantities: 50,
-    species: null
+    species: null,
+    purposes: []
   })
   expect(locations[0].livestockUnits[1]).toEqual({
     type: 'animal-commodities',
     id: '1002',
     animalQuantities: 25,
-    species: null
+    species: null,
+    purposes: []
   })
   expect(locations[0].facilities).toHaveLength(1)
   expect(locations[0].facilities[0]).toEqual({
@@ -117,4 +119,44 @@ test('toLocations ignores rows with invalid location ids', () => {
 
   expect(locations).toHaveLength(1)
   expect(locations[0].id).toBe('L97339')
+})
+
+test('toLocations parses livestock unit purposes', () => {
+  const rows = [
+    {
+      location_id: 'L97339',
+      unit_id: 'U1001',
+      unit_type: 'LU',
+      usual_quantity_of_animals: 4000,
+      species: 'CHICKEN',
+      purposes: JSON.stringify([
+        { code: 'CHK-MEAT-BM', description: 'Chicken Meat Breeding for meat' },
+        { code: 'NK-EGGLAYIN-NK', description: null }
+      ])
+    }
+  ]
+
+  const [location] = toLocations(rows, ['L97339'])
+
+  expect(location.livestockUnits[0].purposes).toEqual([
+    { code: 'CHK-MEAT-BM', description: 'Chicken Meat Breeding for meat' },
+    { code: 'NK-EGGLAYIN-NK', description: null }
+  ])
+})
+
+test('toLocations returns empty purposes when there are none', () => {
+  const rows = [
+    {
+      location_id: 'L97339',
+      unit_id: 'U1001',
+      unit_type: 'LU',
+      usual_quantity_of_animals: 10,
+      species: 'N/A',
+      purposes: null
+    }
+  ]
+
+  const [location] = toLocations(rows, ['L97339'])
+
+  expect(location.livestockUnits[0].purposes).toEqual([])
 })

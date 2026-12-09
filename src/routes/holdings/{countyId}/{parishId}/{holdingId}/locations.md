@@ -5,7 +5,7 @@ Use this endpoint to get every location a CPH is currently held at, as full loca
 ## What this endpoint does
 
 - Lists the CPH's active holderships: a holdership that has not ended, at a location that is not inactive, held through a party role that has not ended by a party that is not inactive. This is the test `GET /holdings/{countyId}/{parishId}/{holdingId}` applies.
-- Returns one item per holdership. Each is the location as `POST /locations/find` returns it, with its `status`, `position`, `addresses` and `subLocations`, plus a `holdership` object.
+- Returns one item per holdership. Each is the location as `POST /locations/find` returns it, with its `status`, `position`, `addresses`, `subLocations` and `livestockUnits`, plus a `holdership` object.
 - A location held under two holderships (two Vetnet core ids) appears twice, with a different `holdership` each time. A holdership SAM stores more than once appears once.
 - The list is not paginated.
 
@@ -73,6 +73,20 @@ Example (trimmed):
             "since": "2020-02-10T00:00:00Z"
           },
           "position": null
+        }
+      ],
+      "livestockUnits": [
+        {
+          "type": "animal-commodities",
+          "id": "U104227",
+          "animalQuantities": 18000,
+          "species": "Chicken",
+          "purposes": [
+            {
+              "code": "CHK-MEAT-RM",
+              "description": "Chicken Meat Reared for meat"
+            }
+          ]
         }
       ],
       "holdership": {

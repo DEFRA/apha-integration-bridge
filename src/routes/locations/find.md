@@ -68,6 +68,13 @@ Without the `pii` scope, location and sub-location names, and the street, locali
 - `addresses`: every current address with `from` and `isPreferred`. `isPreferred` is `true` on the one chosen postal first, then the latest start date, then the highest SAM key; that address is also in `address`. Most SAM locations have no address: `addresses` is then empty and every member of `address` is `null`.
 - `subLocations`: the buildings, fields and sheds of the premises. `id` is the SAM feature key, as sub-locations have no `L` number. Each has its own `status`, chosen as the location's is, or `null` when SAM records none; a sub-location whose current states are all INACTIVE is left out. Each has its own `position`, chosen and checked as the location's is. It has an `address` only when it has one of its own, chosen as the location's is; otherwise the premises address applies. SAM's development database holds no sub-location point or address yet.
 
+### Livestock unit fields
+
+- `species`: the animals' current species, or `null` if SAM has none.
+- `purposes`: why the animals are kept (for example egg laying or meat), ordered by `code`. A unit can have more than one. Ended purposes are left out, and it is `[]` when there are none.
+  - `code`: SAM's `ANIMAL_PURPOSE_CODE`, for example `CHK-EGGLAYIN-EL`.
+  - `description`: from SAM's `ANIMAL_USAGE_DERIVED_CODE` reference data, for example `Chicken Egg Laying Egg layers`, or `null` if there isn't one.
+
 ### Address fields
 
 - `address.county` is the decoded county name (from SAM's `ADMINISTRATIVE_AREA` code), or the value as SAM holds it if that is not a county code.
@@ -157,7 +164,17 @@ Example (trimmed):
           "type": "animal-commodities",
           "id": "LU98001001",
           "animalQuantities": 50,
-          "species": null
+          "species": "Chicken",
+          "purposes": [
+            {
+              "code": "CHK-EGGLAYIN-BEL",
+              "description": "Chicken Egg Laying Breeding for egg laying"
+            },
+            {
+              "code": "CHK-EGGLAYIN-EL",
+              "description": "Chicken Egg Laying Egg layers"
+            }
+          ]
         }
       ],
       "facilities": [

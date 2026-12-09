@@ -53,6 +53,27 @@ test('uses unit ids from livestock and facility tables rather than asset', () =>
   expect(sql).not.toContain('ASSET.UNIT_ID')
 })
 
+test('joins livestock units to their current animal purposes', () => {
+  const { sql } = findLocationsQuery(['L97339'])
+
+  expect(sql).toContain('JOIN AHBRP.PURPOSE_OF_ANIMAL POA')
+  expect(sql).toContain('POA.PURPOSE_OF_ANIMAL_TO_DATE IS NULL')
+  expect(sql).toContain('JOIN AHBRP.ANIMAL_PURPOSE AP')
+  expect(sql).toContain("RDS.REF_DATA_SET_NAME = 'ANIMAL_USAGE_DERIVED_CODE'")
+  expect(sql).toContain('LEFT JOIN LU_PURPOSE')
+})
+
+test('selects purposes in every union branch', () => {
+  const { sql } = findLocationsQuery(['L97339'])
+  const branches = sql.split('UNION ALL')
+
+  expect(branches).toHaveLength(4)
+
+  for (const branch of branches) {
+    expect(branch).toMatch(/ purposes,\n/)
+  }
+})
+
 test('throws when ids is empty', () => {
   expect(() => findLocationsQuery([])).toThrow('Invalid parameters')
 })

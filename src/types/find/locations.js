@@ -99,6 +99,16 @@ const LocationsData = baseData({
   singular: 'location'
 }).meta({ response: { type: 'locations' } })
 
+const AnimalPurpose = Joi.object({
+  code: Joi.string()
+    .required()
+    .description('SAM animal purpose code, for example CHK-EGGLAYIN-EL'),
+  description: Joi.string()
+    .required()
+    .allow(null)
+    .description('For example Chicken Egg Laying Egg layers')
+}).label('Animal purpose')
+
 const LiveStockUnits = baseData({
   plural: 'animal-commodities',
   singular: 'animal-commodity'
@@ -113,7 +123,12 @@ const LiveStockUnits = baseData({
       .required()
       .allow(null)
       .label('Species')
-      .description('Species of animals within the livestock unit')
+      .description('Species of animals within the livestock unit'),
+    purposes: Joi.array()
+      .items(AnimalPurpose)
+      .required()
+      .label('Purposes')
+      .description('Why the animals are kept, ordered by code')
   })
   .label('Livestock unit')
 

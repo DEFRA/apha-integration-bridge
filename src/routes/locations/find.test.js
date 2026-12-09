@@ -271,7 +271,8 @@ describe('locations/find', () => {
             type: 'animal-commodities',
             id: 'LU98001001',
             animalQuantities: 50,
-            species: 'CATTLE'
+            species: 'CATTLE',
+            purposes: []
           }
         ],
         facilities: [
@@ -316,7 +317,8 @@ describe('locations/find', () => {
             type: 'animal-commodities',
             id: 'LU98002001',
             animalQuantities: 100,
-            species: 'SHEEP'
+            species: 'SHEEP',
+            purposes: []
           }
         ],
         facilities: [],
@@ -545,6 +547,110 @@ describe('locations/find', () => {
           prev: firstUrl
         }
       })
+    })
+  })
+
+  describe('Purposes of livestock units', () => {
+    // seeded by 025_add_location_animal_purpose_scenarios.sql
+    const eggLayers = {
+      code: 'CHK-EGGLAYIN-EL',
+      description: 'Chicken Egg Laying Egg layers'
+    }
+
+    const unit = (id, animalQuantities, species, purposes) => ({
+      type: 'animal-commodities',
+      id,
+      animalQuantities,
+      species,
+      purposes
+    })
+
+    test('returns the current purposes of each livestock unit', async () => {
+      const server = await createServer()
+      const url = `${path}?page=1&pageSize=10`
+      const response = await server.inject({
+        method: 'POST',
+        payload: { ids: ['L318800', 'L318810'] },
+        url
+      })
+
+      const { data } = /** @type {PostFindLocationsResponse} */ (
+        response.result
+      )
+
+      expect(response.statusCode).toBe(200)
+      expect(data[0].livestockUnits).toEqual([
+        unit('U318801', 1000, 'Chicken', [eggLayers]),
+        // no purpose
+        unit('U318802', 2000, 'Chicken', []),
+        // ended purpose
+        unit('U318803', 3000, 'Chicken', []),
+        // CHK-MEAT-RM is recorded twice
+        unit('U318804', 4000, 'Chicken', [
+          {
+            code: 'CHK-MEAT-BM',
+            description: 'Chicken Meat Breeding for meat'
+          },
+          { code: 'CHK-MEAT-RM', description: 'Chicken Meat Reared for meat' }
+        ]),
+        // no description
+        unit('U318805', 5000, 'Chicken', [
+          { code: 'NK-EGGLAYIN-NK', description: null }
+        ]),
+        // production usage only
+        unit('U318806', 6000, 'Chicken', []),
+        unit('U318807', 40, 'CATTLE', [
+          { code: 'CTT-DAIRY-PRD', description: 'Cattle Dairy Producer' }
+        ])
+      ])
+      expect(data[1].livestockUnits).toEqual([
+        unit('U318811', 500, 'Chicken', [eggLayers])
+      ])
+    })
+
+    /**
+     * @param {string[]} ids
+     * @param {string} [query]
+     */
+    const find = async (ids, query = '') => {
+      const server = await createServer()
+      const response = await server.inject({
+        method: 'POST',
+        payload: { ids },
+        url: `${path}${query}`
+      })
+
+      return /** @type {PostFindLocationsResponse} */ (response.result).data
+    }
+
+    test('returns the same purposes whatever the page or page size', async () => {
+      const [purposeFarm] = await find(['L318800'])
+
+      expect(await find(['L318800', 'L318810'], '?page=1&pageSize=1')).toEqual([
+        purposeFarm
+      ])
+      expect(await find(['L99999', 'L318800'], '?page=2&pageSize=1')).toEqual([
+        purposeFarm
+      ])
+    })
+
+    test('ignores an unknown id sent alongside, which gives an empty page of its own', async () => {
+      const [purposeFarm] = await find(['L318800'])
+
+      expect(await find(['L99999', 'L318800'])).toEqual([purposeFarm])
+      expect(await find(['L99999', 'L318800'], '?page=1&pageSize=1')).toEqual(
+        []
+      )
+    })
+
+    test('returns every unit and purpose of a location on a page of one', async () => {
+      const [purposeFarm] = await find(['L318800'], '?page=1&pageSize=1')
+
+      expect(purposeFarm.livestockUnits).toHaveLength(7)
+      expect(
+        purposeFarm.livestockUnits.find(({ id }) => id === 'U318804').purposes
+      ).toHaveLength(2)
+      expect(await find(['L318800'])).toEqual([purposeFarm])
     })
   })
 
