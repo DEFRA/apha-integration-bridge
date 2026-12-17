@@ -171,6 +171,61 @@ test('returns a 409 conflict error when a CPH ID has multiple locations', async 
   expect(res.statusCode).toBe(409)
 })
 
+test('returns the one holding when SAM repeats rows for a CPH with a single holdership', async () => {
+  const server = Hapi.server({ port: 0 })
+
+  await server.register([
+    {
+      plugin: hapiPino,
+      options: {
+        enabled: false
+      }
+    },
+    oracleDb
+  ])
+
+  server.auth.scheme('simple', () => {
+    return {
+      authenticate: (_request, h) => {
+        return h.authenticated({ credentials: {} })
+      }
+    }
+  })
+
+  server.auth.strategy('simple', 'simple', {})
+
+  server.auth.default('simple')
+
+  server.route({
+    handler: route.handler,
+    options: route.options,
+    path: '/{countyId}/{parishId}/{holdingId}',
+    method: 'GET'
+  })
+
+  // fixture 026: extra CPH rows for the number (one of another type), the
+  // holdership stored twice, and two current states for both the location
+  // and the holder
+  const res = await server.inject({
+    method: 'GET',
+    url: '/29/840/0001'
+  })
+
+  expect(res.statusCode).toBe(200)
+
+  expect(res.result).toMatchObject({
+    data: {
+      id: '29/840/0001',
+      type: 'holdings',
+      cphType: 'PERMANENT',
+      relationships: {
+        location: { data: { type: 'locations', id: 'L298410' } },
+        cphHolder: { data: { type: 'customers', id: 'C2984001' } }
+      }
+    }
+  })
+})
+
 test('returns the error envelope and logs when the database is unavailable', async () => {
   const server = Hapi.server({ port: 0 })
 
