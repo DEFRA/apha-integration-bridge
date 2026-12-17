@@ -6,6 +6,7 @@ Changes to values returned by the v1 API (`application/vnd.apha.1+json`).
 
 ### Changed
 
+- `GET /holdings/{countyId}/{parishId}/{holdingId}`: a CPH with one current holdership now returns `200` with that holding, even when SAM holds other CPH rows for the same number (under other Vetnet core ids), stores the holdership twice, or has more than one current state for its location or holder. These previously returned `409 DUPLICATE_RESOURCES_FOUND`. A CPH with more than one current holdership, differing in CPH type, location or holder, still returns `409`.
 - `GET /locations/{locationId}`: `address.administrativeAreaCounty` is now the decoded county name from SAM's COUNTY reference data (for example `Devon`), matching `POST /locations/find`. It was previously the raw `ADMINISTRATIVE_AREA` code. It is `null` when the code has no description.
 - `GET /locations/{locationId}`: without the `pii` scope, `address.locality` and `address.administrativeAreaCounty` are now masked, as `street`, `town` and `postcode` already were. This matches the structured address on the find endpoints.
 - `POST /customers/find`: a phone number or email address recorded under more than one SAM address usage type now appears once per usage type, labelled by `usageType`. It previously appeared once, under only one of its usage types.

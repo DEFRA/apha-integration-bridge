@@ -133,7 +133,7 @@ Example (trimmed):
 ## How this relates to `GET /holdings/{countyId}/{parishId}/{holdingId}`
 
 - Both return `404` for the same CPHs: those with no active holdership.
-- That endpoint returns `409 DUPLICATE_RESOURCES_FOUND` when its CPH-number-only query matches more than one row, which happens when the CPH has several current holderships or when one holdership matches several SAM CPH rows. This endpoint never returns `409`: it matches each holdership on the pair (CPH, Vetnet core id) and lists every one.
+- That endpoint returns `409 DUPLICATE_RESOURCES_FOUND` when the CPH has more than one current holdership that differs in CPH type, location or holder. This endpoint never returns `409`: it lists every holdership.
 
 ## Practical tips
 
